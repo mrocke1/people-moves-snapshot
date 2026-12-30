@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insurance Executive Intelligence</title>
+<link rel="stylesheet" href="app.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232167AE'/%3E%3Cpath d='M8 22l5-7 4 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="app">
+  <aside class="side" id="side">
+    <div class="brand"><div class="logo"><svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="7" fill="#2167AE"/><path d="M8 22l5-7 4 4 7-9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="b1">INSURANCE EXECUTIVE<br>INTELLIGENCE</div><div class="b2">Global Leadership Movement Monitor</div></div></div>
+    <nav id="nav"></nav>
+    <div class="side-foot">READ-ONLY SNAPSHOT &middot; prototype, not Zurich-approved<br><span id="ver"></span></div>
+  </aside>
+  <main class="main">
+    <div id="banner" class="banner"></div>
+    <header class="top">
+      <button class="burger" onclick="document.getElementById('side').classList.toggle('open')" aria-label="Menu">&#9776;</button>
+      <form id="gsearch" class="search" autocomplete="off"><input id="gq" type="search" placeholder="Search executives, companies, roles…" aria-label="Search"><button type="submit" aria-label="Search">&#128269;</button></form>
+      <div class="modeswitch" role="group" aria-label="Data mode"><button id="m-live" data-m="live">Live data</button><button id="m-demo" data-m="demo">Demo (synthetic)</button></div>
+      <div class="lastscan" id="lastscan"></div>
+      <button class="btn primary" id="scanbtn">&#9889; Scan now</button>
+    </header>
+    <div id="view" class="view" aria-live="polite"></div>
+  </main>
+</div>
+<div id="toast" class="toast" role="status"></div>
+<script src="snapshot-data.js"></script><script src="snapshot-shim.js"></script><script src="app.js"></script>
+</body>
+</html>
