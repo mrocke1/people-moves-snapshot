@@ -1,0 +1,10 @@
+INSURANCE EXECUTIVE INTELLIGENCE - prototype (not Zurich-approved, not production)
+
+1. Install Python 3.9 or newer (python.org) if the laptop does not have it.
+2. Mac: double-click "START (Mac) - double-click.command"  (first time: right-click > Open).
+   Windows: double-click "START (Windows) - double-click.bat".
+3. The first start installs the needed parts (internet needed, about 1 minute), then the dashboard opens at
+   http://127.0.0.1:8000  - that address only works on the laptop where the app is running, and only while the black window stays open.
+
+Contains a snapshot of public news data from 30 Dec 2026. It refreshes itself hourly from public feeds while running (internet needed).
+Emails are OFF (dry-run only). Do not enter any confidential Zurich information.
