@@ -3,19 +3,50 @@
   var S = window.__SNAP, D = S.data, stamp = (D["/health"] && D["/health"].time_utc) || "";
   function strip(u) { return u.replace(/^\/?api/, "").replace(/([?&])mode=(live|demo)(&|$)/, "$1").replace(/[?&]$/, ""); }
   function params(u) { var o = {}, q = (u.split("?")[1] || "").split("&"); q.forEach(function (kv) { if (kv) { var a = kv.split("="); o[a[0]] = decodeURIComponent((a[1] || "").replace(/\+/g, " ")); } }); return o; }
+  function units(ids) { var set = {}; ids.forEach(function (i) { set[i] = 1; }); (D["/companies"].items || []).forEach(function (c) { if (c.parent_id != null && set[c.parent_id]) set[c.id] = 1; }); return set; }
   function movements(u) {
-    var p = params(u), items = D["/movements?ALL"].items.slice();
-    var maxT = parseInt(p.max_tier || "3", 10); items = items.filter(function (m) { return (m.seniority_tier || 5) <= maxT; });
-    if (p.q) { var q = p.q.toLowerCase(); items = items.filter(function (m) { return JSON.stringify([m.person_name, m.new_role, m.prev_role, m.new_company_display, m.prev_company_display]).toLowerCase().indexOf(q) >= 0; }); }
-    ["type", "movement_type", "business_area", "region"].forEach(function (k) { if (p[k]) items = items.filter(function (m) { return String(m[k] || "") === p[k]; }); });
+    var p = params(u), all = D["/movements?ALL"].items, cos = {}; (D["/companies"].items || []).forEach(function (c) { cos[c.id] = c; });
+    var maxT = parseInt(p.max_tier || "3", 10), items = all.filter(function (m) { return (m.seniority_tier || 5) <= maxT; });
+    function co(k, both) {
+      if (!p[k]) return; var ids = units(String(p[k]).split(",").filter(Boolean).map(Number));
+      items = items.filter(function (m) { return both ? (ids[m.new_company_id] || ids[m.prev_company_id]) : ids[m[k + "_id"]]; });
+    }
+    co("company", true); co("prev_company", false); co("new_company", false);
+    if (p.person) { var pn = p.person.toLowerCase(); items = items.filter(function (m) { return (m.person_norm || "").indexOf(pn) >= 0; }); }
     if (p.days) { var cut = new Date(Date.now() - parseInt(p.days, 10) * 864e5).toISOString().slice(0, 10); items = items.filter(function (m) { return (m.announcement_date || "") >= cut; }); }
-    var total = items.length; items = items.slice(0, parseInt(p.limit || "50", 10));
-    return Object.assign({}, D["/movements?ALL"], { items: items, total: total });
+    if (p.date_from) items = items.filter(function (m) { return (m.announcement_date || "") >= p.date_from; });
+    if (p.date_to) items = items.filter(function (m) { return (m.announcement_date || "") <= p.date_to; });
+    ["region", "business_area", "movement_type", "verification"].forEach(function (k) { if (p[k]) { var vals = String(p[k]).split("|"); items = items.filter(function (m) { return vals.indexOf(m[k]) >= 0; }); } });
+    if (p.vacancy) items = items.filter(function (m) { return m.vacancy_status && m.vacancy_status !== "none"; });
+    if (p.talent) items = items.filter(function (m) { return m.talent_flag; });
+    if (p.kind === "departures") items = items.filter(function (m) { return m.movement_type === "departure" || m.movement_type === "retirement"; });
+    if (p.kind === "appointments") items = items.filter(function (m) { return ["external_appointment", "internal_promotion", "internal_move", "appointment_unspecified"].indexOf(m.movement_type) >= 0; });
+    if (p.q) {
+      (p.q.toLowerCase().match(/[\w'’\-]+/g) || []).slice(0, 6).forEach(function (t) {
+        items = items.filter(function (m) {
+          function cn(id) { var c = cos[id]; return c ? (c.name + " " + JSON.stringify(c.aliases || [])).toLowerCase() : ""; }
+          return [m.person_name, m.new_role, m.prev_role, m.summary, m.new_company_text, m.prev_company_text, m.business_area, m.region, cn(m.new_company_id), cn(m.prev_company_id)].join("\u0001").toLowerCase().indexOf(t) >= 0;
+        });
+      });
+    }
+    items.sort(function (a, b) { return (b.announcement_date || "").localeCompare(a.announcement_date || "") || b.id - a.id; });
+    var total = items.length, off = parseInt(p.offset || "0", 10), lim = Math.min(parseInt(p.limit || "50", 10), 200);
+    return Object.assign({}, D["/movements?ALL"], { items: items.slice(off, off + lim), total: total });
+  }
+  function articles(u) {
+    var p = params(u), A = D["/articles?ALL"], items = A.items.slice();
+    if (p.status) items = items.filter(function (a) { return a.status === p.status; });
+    if (p.people && p.people !== "false") items = items.filter(function (a) { return a.people_title; });
+    if (p.source) { var nm = ((D["/sources"].items || D["/sources"].sources || []).filter(function (x) { return x.key === p.source; })[0] || {}).name; items = items.filter(function (a) { return a.source === nm; }); }
+    (((p.q || "").toLowerCase().match(/[\w'’\-]+/g)) || []).slice(0, 5).forEach(function (t) { items = items.filter(function (a) { return (a.title || "").toLowerCase().indexOf(t) >= 0; }); });
+    var total = items.length, off = parseInt(p.offset || "0", 10), lim = Math.min(parseInt(p.limit || "100", 10), 300);
+    return { items: items.slice(off, off + lim), counts: A.counts, total: total };
   }
   window.fetch = function (url, opts) {
     var u = strip(url), d;
     if (opts && opts.method && opts.method !== "GET") return Promise.resolve({ ok: false, statusText: "Read-only snapshot", json: function () { return Promise.resolve({ detail: "This is a read-only snapshot: changes and scans are disabled." }); } });
     if (/^\/movements\?/.test(u)) d = movements(u);
+    else if (/^\/articles\?/.test(u)) d = articles(u);
     else if (/^\/export\/preview/.test(u)) { var p = params(u); d = S.previews[p.year + "|" + p.quarter + "|" + p.exclude_zurich]; }
     else d = D[u] !== undefined ? D[u] : D[u.split("&")[0]] !== undefined ? D[u.split("&")[0]] : D[u.split("?")[0] + "?days=30"];
     return Promise.resolve({ ok: d !== undefined, statusText: "not in snapshot: " + u, json: function () { return Promise.resolve(d === undefined ? { detail: "Not available in the read-only snapshot" } : d); } });
@@ -25,16 +56,5 @@
   document.addEventListener("DOMContentLoaded", function () {
     var b = document.createElement("div"); b.className = "snapbar"; b.textContent = "Read-only snapshot of live data" + (stamp ? " taken " + stamp.slice(0, 16).replace("T", " ") + " UTC" : "") + ". Public news sources only. Prototype - not reviewed or approved by Zurich. Scan, edit and PowerPoint export are disabled here.";
     document.body.insertBefore(b, document.body.firstChild);
-    var busy = false;
-    function fix() {
-      if (busy) return; busy = true;
-      var x = document.getElementById("xxls"), pp = document.getElementById("xppt");
-      if (pp && pp.dataset.snap !== "1") { pp.dataset.snap = "1"; pp.removeAttribute("href"); pp.textContent = "PowerPoint export: only in the local app"; pp.style.opacity = .5; }
-      if (x) { var y = (document.getElementById("xy") || {}).value, q = (document.getElementById("xq") || {}).value, z = (document.getElementById("xz") || {}).checked;
-        var h = "exports/moves_" + y + "_q" + q + "_" + (z ? "excl" : "incl") + "Zurich.xlsx"; if (x.getAttribute("href") !== h) x.setAttribute("href", h); }
-      busy = false;
-    }
-    new MutationObserver(function () { fix(); }).observe(document.getElementById("view") || document.body, { childList: true, subtree: true });
-    document.addEventListener("change", function () { setTimeout(fix, 0); });
   });
 })();
