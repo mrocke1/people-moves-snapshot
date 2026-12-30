@@ -53,6 +53,13 @@
   };
   // UI: live only, no scanning; Excel download links -> static files; PowerPoint not published in snapshot
   var st = document.createElement("style"); st.textContent = "#m-demo,#scanbtn{display:none!important}.snapbar{background:#163A5F;color:#fff;padding:6px 14px;font-size:13px}"; document.head.appendChild(st);
+  // Safety net: any click on an /api/export/ link is redirected to the pre-generated file next to this page.
+  document.addEventListener("click", function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest("a") : null; if (!a) return;
+    var h = a.getAttribute("href") || ""; var m = h.match(/\/api\/export\/(pptx|xlsx)\?([^#]*)/); if (!m) return;
+    var q = {}; m[2].split("&").forEach(function (kv) { var t = kv.split("="); q[t[0]] = t[1]; });
+    ev.preventDefault(); location.href = new URL("exports/moves_" + q.year + "_q" + q.quarter + "_" + (q.exclude_zurich === "false" ? "incl" : "excl") + "Zurich." + m[1], document.baseURI).href;
+  }, true);
   document.addEventListener("DOMContentLoaded", function () {
     var b = document.createElement("div"); b.className = "snapbar"; b.textContent = "Read-only snapshot of live data" + (stamp ? " taken " + stamp.slice(0, 16).replace("T", " ") + " UTC" : "") + ". Public news sources only. Prototype - not reviewed or approved by Zurich. Scan and editing are disabled here; PowerPoint and Excel exports are pre-generated.";
     document.body.insertBefore(b, document.body.firstChild);
