@@ -338,7 +338,7 @@ async function viewExport() {
     const upd = async () => {
       const y = $("#xy").value, q = $("#xq").value, z = $("#xz").checked;
       const qs = `year=${y}&quarter=${q}&exclude_zurich=${z}&mode=${state.mode}`;
-      $("#xppt").href = `/api/export/pptx?${qs}`; $("#xxls").href = `/api/export/xlsx?${qs}`;
+      $("#xxls").href = `exports/moves_${y}_q${q}_${z ? "excl" : "incl"}Zurich.xlsx`; $("#xppt").href = `exports/moves_${y}_q${q}_${z ? "excl" : "incl"}Zurich.pptx`;
       try {
         const p = await api(`/export/preview?year=${y}&quarter=${q}&exclude_zurich=${z}`);
         $("#xprev").innerHTML = `<b>${esc(p.label)}</b>: ${p.total} confirmed moves (${p.appointments} appointments — ${p.internal} internal, ${p.external} external, ${p.origin_not_stated} origin not stated — and ${p.exits} exits/step-downs; ${p.board} board). ${p.excluded_zurich ? p.excluded_zurich + " Zurich-related record(s) excluded. " : ""}<br><b>Coverage:</b> ${esc(p.coverage_note)}${p.demo ? '<br><b style="color:#c00">DEMO mode: synthetic data.</b>' : ""}`;

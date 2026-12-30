@@ -54,7 +54,7 @@
   // UI: live only, no scanning; Excel download links -> static files; PowerPoint not published in snapshot
   var st = document.createElement("style"); st.textContent = "#m-demo,#scanbtn{display:none!important}.snapbar{background:#163A5F;color:#fff;padding:6px 14px;font-size:13px}"; document.head.appendChild(st);
   document.addEventListener("DOMContentLoaded", function () {
-    var b = document.createElement("div"); b.className = "snapbar"; b.textContent = "Read-only snapshot of live data" + (stamp ? " taken " + stamp.slice(0, 16).replace("T", " ") + " UTC" : "") + ". Public news sources only. Prototype - not reviewed or approved by Zurich. Scan, edit and PowerPoint export are disabled here.";
+    var b = document.createElement("div"); b.className = "snapbar"; b.textContent = "Read-only snapshot of live data" + (stamp ? " taken " + stamp.slice(0, 16).replace("T", " ") + " UTC" : "") + ". Public news sources only. Prototype - not reviewed or approved by Zurich. Scan and editing are disabled here; PowerPoint and Excel exports are pre-generated.";
     document.body.insertBefore(b, document.body.firstChild);
   });
 })();
